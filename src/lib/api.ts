@@ -18,6 +18,16 @@ function serverBase(): string {
   );
 }
 
+function apiPrefix(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_API_PREFIX ||
+    process.env.API_PREFIX ||
+    "/api";
+  const normalized = raw.trim();
+  if (!normalized || normalized === "/") return "";
+  return normalized.startsWith("/") ? normalized : `/${normalized}`;
+}
+
 export function clientApiBase(): string {
   if (typeof window === "undefined") return serverBase();
   return process.env.NEXT_PUBLIC_API_URL || "https://auto-book-generator.vercel.app";
@@ -80,35 +90,35 @@ export async function apiBlob(
 }
 
 export const booksApi = {
-  list: () => apiJson<BookListItem[]>("/books"),
+  list: () => apiJson<BookListItem[]>(`${apiPrefix()}/books`),
   listServer: () =>
-    apiJson<BookListItem[]>("/books", { baseUrl: serverBase(), cache: "no-store" }),
-  get: (id: string) => apiJson<Book>(`/books/${id}`),
+    apiJson<BookListItem[]>(`${apiPrefix()}/books`, { baseUrl: serverBase(), cache: "no-store" }),
+  get: (id: string) => apiJson<Book>(`${apiPrefix()}/books/${id}`),
   create: (body: { title: string; notes_on_outline_before?: string | null }) =>
-    apiJson<Book>("/books", { method: "POST", body: JSON.stringify(body) }),
+    apiJson<Book>(`${apiPrefix()}/books`, { method: "POST", body: JSON.stringify(body) }),
   patch: (id: string, body: Record<string, unknown>) =>
-    apiJson<Book>(`/books/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    apiJson<Book>(`${apiPrefix()}/books/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   generateOutline: (id: string) =>
-    apiJson<Book>(`/books/${id}/outline/generate`, { method: "POST" }),
+    apiJson<Book>(`${apiPrefix()}/books/${id}/outline/generate`, { method: "POST" }),
   patchOutlineReview: (id: string, body: Record<string, unknown>) =>
-    apiJson<Book>(`/books/${id}/outline/review`, { method: "PATCH", body: JSON.stringify(body) }),
+    apiJson<Book>(`${apiPrefix()}/books/${id}/outline/review`, { method: "PATCH", body: JSON.stringify(body) }),
   planChapters: (id: string) =>
-    apiJson<{ book_id: string; chapters: Chapter[] }>(`/books/${id}/chapters/plan`, {
+    apiJson<{ book_id: string; chapters: Chapter[] }>(`${apiPrefix()}/books/${id}/chapters/plan`, {
       method: "POST",
     }),
-  listChapters: (id: string) => apiJson<Chapter[]>(`/books/${id}/chapters`),
+  listChapters: (id: string) => apiJson<Chapter[]>(`${apiPrefix()}/books/${id}/chapters`),
   unlockAll: (id: string) =>
-    apiJson<{ updated: number }>(`/books/${id}/chapters/unlock-all`, { method: "POST" }),
+    apiJson<{ updated: number }>(`${apiPrefix()}/books/${id}/chapters/unlock-all`, { method: "POST" }),
   patchFinal: (id: string, body: Record<string, unknown>) =>
-    apiJson<Book>(`/books/${id}/final-review`, { method: "PATCH", body: JSON.stringify(body) }),
+    apiJson<Book>(`${apiPrefix()}/books/${id}/final-review`, { method: "PATCH", body: JSON.stringify(body) }),
   compile: (id: string, format: "txt" | "docx" | "both") =>
-    apiBlob(`/books/${id}/compile?format=${format}`, { method: "POST" }),
+    apiBlob(`${apiPrefix()}/books/${id}/compile?format=${format}`, { method: "POST" }),
 };
 
 export const chaptersApi = {
   patchNotes: (id: string, body: Record<string, unknown>) =>
-    apiJson<Chapter>(`/chapters/${id}/notes`, { method: "PATCH", body: JSON.stringify(body) }),
+    apiJson<Chapter>(`${apiPrefix()}/chapters/${id}/notes`, { method: "PATCH", body: JSON.stringify(body) }),
   generate: (id: string) =>
-    apiJson<Chapter>(`/chapters/${id}/generate`, { method: "POST" }),
+    apiJson<Chapter>(`${apiPrefix()}/chapters/${id}/generate`, { method: "POST" }),
 };
 

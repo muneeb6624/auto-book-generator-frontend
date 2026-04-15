@@ -1,19 +1,32 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookMarked } from "lucide-react";
+import { BookMarked, Loader2 } from "lucide-react";
 import { booksApi } from "@/lib/api";
 import { BookCard } from "@/components/BookCard";
 
-export const dynamic = "force-dynamic";
+export default function HomePage() {
+  const [books, setBooks] = useState<Awaited<ReturnType<typeof booksApi.list>>>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-export default async function HomePage() {
-  let books: Awaited<ReturnType<typeof booksApi.listServer>> = [];
-  let loadError: string | null = null;
-  try {
-    books = await booksApi.listServer();
-  } catch {
-    loadError =
-      "Could not reach the API. Start the backend (`npm run dev` in the repo root) and set NEXT_PUBLIC_API_URL if it is not https://auto-book-generator.vercel.app.";
-  }
+  useEffect(() => {
+    async function loadBooks() {
+      try {
+        const data = await booksApi.list();
+        setBooks(data);
+        setLoadError(null);
+      } catch {
+        setLoadError(
+          "Could not reach the API. Check NEXT_PUBLIC_API_URL and NEXT_PUBLIC_API_PREFIX in frontend/.env.local."
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+    void loadBooks();
+  }, []);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
@@ -33,7 +46,14 @@ export default async function HomePage() {
         </Link>
       </div>
 
-      {loadError ? (
+      {loading ? (
+        <div className="mt-10 inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--foreground-muted)]">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          Loading books...
+        </div>
+      ) : null}
+
+      {!loading && loadError ? (
         <div
           className="mt-10 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
           role="alert"
@@ -42,7 +62,7 @@ export default async function HomePage() {
         </div>
       ) : null}
 
-      {!loadError && books.length === 0 ? (
+      {!loading && !loadError && books.length === 0 ? (
         <div className="mt-16 flex flex-col items-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] px-6 py-16 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--muted)] text-[var(--foreground-muted)]">
             <BookMarked className="h-7 w-7" aria-hidden />
@@ -60,7 +80,7 @@ export default async function HomePage() {
         </div>
       ) : null}
 
-      {!loadError && books.length > 0 ? (
+      {!loading && !loadError && books.length > 0 ? (
         <ul className="mt-10 space-y-3">
           {books.map((b) => (
             <li key={b.id}>
